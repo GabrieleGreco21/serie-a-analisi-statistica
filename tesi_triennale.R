@@ -1,13 +1,24 @@
-library(readxl)
-calciatori<- read_excel("C:/Users/Utente/OneDrive/Desktop/TESI DI LAUREA/Statistiche_calciatori.xls")
+dataset <- "Statistiche_Calciatori.xls"
+if (!file.exists(dataset)) {
+  stop("Avvia lo script dalla cartella del progetto, dove si trova ", dataset, ".")
+}
+
+pacchetti <- c(
+  "readxl", "fBasics", "psych", "ggbiplot", "reshape2", "ggplot2",
+  "factoextra", "dplyr", "PerformanceAnalytics", "car"
+)
+mancanti <- pacchetti[!vapply(pacchetti, requireNamespace, logical(1), quietly = TRUE)]
+if (length(mancanti) > 0) {
+  stop("Installa i pacchetti indicati nel README. Mancanti: ", paste(mancanti, collapse = ", "))
+}
+
+calciatori <- readxl::read_excel(dataset)
 calciatori<-data.frame(calciatori[,2:18], row.names=calciatori$Giocatore) 
 
 calciatori
 str(calciatori)
 calciatori$Posizione=as.factor(calciatori$Posizione)
 calciatori$Squadra=as.factor(calciatori$Squadra)
-View(calciatori)
-attach(calciatori) 
 
 
 
@@ -52,38 +63,30 @@ pairs(calciatori[,-c(1,2)], pch=16, lower.panel=panel.cor, diag.panel=panel.hist
 cor(calciatori[-c(1,2)])
 
 
-install.packages("descr")
-library(descr)
 
 summary(calciatori)
 
-install.packages("fBasics")
 library(fBasics)
-basicStats(calciatori[,-c(1,2)]) #funzione più esaustiva della summary()
-install.packages("labstatR")
-install.packages("psych")
+basicStats(calciatori[,-c(1,2)]) #funzione piÃ¹ esaustiva della summary()
 library(psych)
-descrizione=describeBy(calciatori[,-c(1,2)], Posizione, na.rm=TRUE)
+descrizione=describeBy(calciatori[,-c(1,2)], calciatori$Posizione, na.rm=TRUE)
 names(descrizione)
 #Statistiche descrittive univariate con variabile di classificazione
-cen=calciatori[44:113,]
 barplot(descrizione$Att[-c(2,6,12),"mean"], col = rainbow(12),  main="ATTACCANTI", space = F, horiz = T)
-legend("bottomright", legend = c("Valore_mln","Età","Presenze","Titolare","Goal","Tiri",
+legend("bottomright", legend = c("Valore_mln","EtÃ ","Presenze","Titolare","Goal","Tiri",
                              "Tiri_Porta","Dribb_Riusciti","Assist","Pass_Chiave",
                              "Pall_Rubati","Tackle"), 
        fill = palette(rainbow(12)), bg = "white", title = "VARIABILI", cex = 0.8)
 barplot(descrizione$Cen[-c(2,6,12),"mean"], col = rainbow(12), main="CENTROCAMPISTI", space = F, horiz = T)
-legend("bottomright", legend = c("Valore_mln","Età","Presenze","Titolare","Goal","Tiri",
+legend("bottomright", legend = c("Valore_mln","EtÃ ","Presenze","Titolare","Goal","Tiri",
                              "Tiri_Porta","Dribb_Riusciti","Assist","Pass_Chiave",
                              "Pall_Rubati","Tackle"), 
        fill = palette(rainbow(12)), bg = "white", title = "VARIABILI", cex = 0.8)
 barplot(descrizione$Dif[-c(2,6,12),"mean"], col = rainbow(12), main="DIFENSORI", space = F, horiz = T)
-legend("bottomright", legend = c("Valore_mln","Età","Presenze","Titolare","Goal","Tiri",
+legend("bottomright", legend = c("Valore_mln","EtÃ ","Presenze","Titolare","Goal","Tiri",
              "Tiri_Porta","Dribb_Riusciti","Assist","Pass_Chiave",
              "Pall_Rubati","Tackle"), 
   fill = palette(rainbow(12)), bg = "white", title = "VARIABILI", cex = 0.8)
-table1<-table(descrizione$Att,descrizione$Cen,descrizione$Dif)
-barplot(table1, beside=T)
 descrizione$Att$mean
 descrizione$Cen$mean
 descrizione$Dif$mean
@@ -92,8 +95,8 @@ descrizione$Dif$mean
 calciatori
 
 #confronto medie tra attaccanti e difensori
-att=calciatori[1:43,]
-dif=calciatori[114:176,]
+att=calciatori[calciatori$Posizione == "Att", ]
+dif=calciatori[calciatori$Posizione == "Dif", ]
 attaccanti=att$Valore_mln #campione 1
 difensori=dif$Valore_mln #campione 2
 tabella=cbind(summary(attaccanti),summary(difensori))
@@ -121,14 +124,14 @@ shapiro.test(difensori)
 
 #utilizziamo il test di Mann-Whitney
 wilcox.test(attaccanti,difensori, correct=FALSE)
-#accetto l'ipotesi nulla
+# Il test non rileva una differenza statisticamente significativa.
 
 
 
 
 #confronto medie tra calciatori di 2 squadre diverse
-juv=calciatori[Squadra=="JUV",]
-int=calciatori[Squadra=="INT",]
+juv=calciatori[calciatori$Squadra=="JUV",]
+int=calciatori[calciatori$Squadra=="INT",]
 juve=juv$Variazione_val #campione 1
 inter=int$Variazione_val #campione 2
 tabella=cbind(summary(juve),summary(inter))
@@ -155,20 +158,20 @@ shapiro.test(inter)
 
 var.test(juve,inter)
 
-t.test(juve,inter, var.equal=T, althernative="less")
+t.test(juve,inter, var.equal=TRUE)
 
 
 
 
-#ANLAISI COMPONENTI PRINCIPALI
+#ANALISI DELLE COMPONENTI PRINCIPALI
 calciatori.pca <- princomp(calciatori[,c(6:17)], cor=TRUE, scores=TRUE)
 calciatori.pca
 names(calciatori.pca)
 str(calciatori.pca)
 summary(calciatori.pca)
 calciatori.pca$loadings
-#Comp 1 è direttamente proporzionale a PTS, Presenze, Titolare, Minuti
-#Comp 2 è direttamente proporzionale a Pass.Riusciti, Pall.Recuperati, Tackle e inversamente proporzionale a Tiri.Porta, Goal, Tiri
+#Comp 1 Ã¨ direttamente proporzionale a PTS, Presenze, Titolare, Minuti
+#Comp 2 Ã¨ direttamente proporzionale a Pass.Riusciti, Pall.Recuperati, Tackle e inversamente proporzionale a Tiri.Porta, Goal, Tiri
 calciatori.pca$scores
 plot(calciatori.pca) #mi produce un grafico delle varianze (ordinate) delle comp principali, ovvero gli autovalori della matrice di varianze e covarianze
 screeplot(calciatori.pca, type=c("lines"), main = "Scree plot")
@@ -176,8 +179,6 @@ abline(h=1, lwd=3, col="red")
 
 
 biplot(calciatori.pca, col=c("black","red"))
-library(devtools) #installare devtools
-install_github("vqv/ggbiplot")
 library(ggbiplot)
 ggbiplot(calciatori.pca)
 
@@ -188,7 +189,7 @@ ggbiplot(calciatori.pca,
 # biplot con individuazione gruppi
 ggbiplot(calciatori.pca, 
          labels=rownames(calciatori),
-         groups=Posizione,
+         groups=calciatori$Posizione,
          ellipse=TRUE,
          labels.size = 3)
 
@@ -279,8 +280,6 @@ devstd<-aggregate(calciatori.p, list(h5cluster), sd); devstd
 
 #### grafici interpretazione cluster
 # organizzo i dati per usare la funzione ggplot
-install.packages("ggplot2", dependencies=TRUE)
-install.packages("reshape", dependencies=TRUE)
 mydata<-calciatori[,c(6:17)]
 col<-colnames(mydata)
 mydataz<-data.frame(scale(mydata))
@@ -296,20 +295,17 @@ ggplot(dati, aes(x = variable, y = value, color=variable)) +
 
 ggbiplot(calciatori.pca, 
          labels=rownames(calciatori),
-         groups=ward,
+         groups=factor(ward),
          labels.size = 4,
          ellipse=TRUE) 
   
 library(factoextra)
-library(tidyverse)
+library(dplyr)
 PCA <- princomp(calciatori[,c(6:17)], cor = TRUE)
 df <- cbind(calciatori.p, calciatori.pca$scores)
-d <- dist(df[,13:14])
-res <- hclust(d, method = "ward.D2")
 res <- hcut(df[,13:14], k = 4, hc_func = "hclust", hc_method = "ward.D2")
 res
 plot(res,hang=-1,cex=.5, xlab = "Metodo di Ward")
-rect.hclust(h5,4)
 df$cluster_1 <- res$cluster
 df[,-c(1:9)] %>% 
   group_by(cluster_1) %>% 
@@ -324,10 +320,13 @@ medie<-aggregate(calciatori.p, list(h5cluster), mean); medie
 library("PerformanceAnalytics")
 chart.Correlation(calciatori[,-c(1,2)], histogram=T, pch=16, cex=3)
 
-shapiro.test(log(Valore_mln))
+shapiro.test(log(calciatori$Valore_mln))
 
 
-modello1<-lm(log(Valore_mln)~.,data=calciatori[,-c(1:4)])
+modello1 <- lm(
+  log(Valore_mln) ~ .,
+  data = calciatori[, !names(calciatori) %in% c("Posizione", "Squadra", "Variazione_val")]
+)
 summary(modello1)
 shapiro.test(modello1$residuals)
 par(mfrow=c(1,2))
@@ -335,7 +334,7 @@ plot(modello1, pch=16)
 par(mfrow=c(1,1))
 
 
-#normalità dei residui
+#normalitÃ  dei residui
 #residui<-residuals(modello1) ##vettore dei residui
 #shapiro<-shapiro.test(residui)
 #shapiro 
@@ -344,12 +343,12 @@ par(mfrow=c(1,1))
 
 
 #library(lmtest)
-#omoschedasticità dei residui
-#modello<-formula(modello1)## memorizziamo la formula del modello in un oggettoper facilità di manipolazione
+#omoschedasticitÃ  dei residui
+#modello<-formula(modello1)## memorizziamo la formula del modello in un oggettoper facilitÃ  di manipolazione
 #testbp<-bptest(modello,data=calciatori[,-c(1:4)])## test di Breusch-Pagan
 #testbp
 
-#linearità dei residui
+#linearitÃ  dei residui
 #plot(modello1,which=1,pch=16,sub='')
 
 #correlazione seriale
@@ -363,13 +362,13 @@ par(mfrow=c(2,2))
 plot(modello2, pch=16)
 par(mfrow=c(1,1))
 
-#omoschedasticità dei residui
-#modello<-formula(modello2)## memorizziamo la formula del modello in un oggettoper facilità di manipolazione
+#omoschedasticitÃ  dei residui
+#modello<-formula(modello2)## memorizziamo la formula del modello in un oggettoper facilitÃ  di manipolazione
 #testbp<-bptest(modello,data=calciatori[,-c(1:4)])## test di Breusch-Pagan
 #testbp
 #scatter.smooth(modello2$fitted.values,abs(res))
 
-#linearità dei residui
+#linearitÃ  dei residui
 #plot(modello2,which=1,pch=16,sub='')
 
 #correlazione seriale
@@ -399,17 +398,5 @@ par(mfrow=c(1,1))
 #mean(cookdist > 4/n)*100
 
 library(car) #load the library
-influencePlot(modello2, col="dark green")
-summary(influencePlot(modello2))
-
-
-
-
-
-data(SLID, package = "carData")
-
-# creo la tabella tab1
-tab1 <- table(SLID$language)
-
-library(LabRS)
-exptab(list(tab1), file = "tabelle.csv")
+punti_influenti <- influencePlot(modello2, col = "dark green")
+summary(punti_influenti)

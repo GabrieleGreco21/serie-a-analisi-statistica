@@ -4,7 +4,7 @@ Progetto di tesi triennale in Scienze statistiche di Gabriele Greco. L'analisi, 
 
 ## Dati
 
-Il campione comprende 176 calciatori di movimento con almeno 15 presenze nella stagione 2020/21. Il dataset, indicato nella tesi come proveniente da Kickest, contiene 17 variabili tra ruolo, squadra, età, valore di mercato e statistiche di gioco come minuti, gol, assist e contrasti vinti.
+Il campione comprende 176 calciatori di movimento con almeno 15 presenze nella stagione 2020/21. Il dataset contiene 17 variabili tra ruolo, squadra, età, valore di mercato e statistiche di gioco come minuti, gol, assist e contrasti vinti. La tesi attribuisce i dati a [Kickest](https://www.kickest.it/).
 
 ## Metodi e risultati
 
@@ -18,21 +18,34 @@ Il campione comprende 176 calciatori di movimento con almeno 15 presenze nella s
 
 Lo studio riguarda una sola stagione e un campione selezionato. Il modello non include fattori come la durata del contratto, che possono contribuire al valore di mercato.
 
+![Quattro gruppi di calciatori visualizzati sulle prime due componenti principali](cluster.png)
+
+*Grafico originale della tesi (Figura 8). I colori distinguono i quattro gruppi ottenuti con il metodo di Ward sulle prime due componenti principali.*
+
 ## File del progetto
 
 - [Script R](tesi_triennale.R) — importazione dei dati, analisi e grafici.
 - [Dataset Excel](Statistiche_Calciatori.xls) — dati utilizzati nella tesi.
 - [Tesi](ANALISI%20CALCIATORI%20SERIE%20A_corretto.docx) — metodologia, grafici e discussione dei risultati.
+- [Presentazione](Presentazione_Serie_A.pptx) — sintesi del lavoro per la discussione.
 
 ## Come eseguire l'analisi
 
-1. Clona o scarica il repository e apri `tesi_triennale.R` in RStudio. Imposta come directory di lavoro la cartella che contiene lo script e il dataset.
-2. Sostituisci il percorso assoluto nella chiamata a `read_excel()` con il nome del file nella cartella del progetto.
+Clona o scarica il repository. Usa una versione recente di R e apri R o RStudio con la cartella del progetto come directory di lavoro, così lo script può trovare il file Excel.
 
-   ```r
-   calciatori <- readxl::read_excel("Statistiche_Calciatori.xls")
-   ```
+Installa una volta i pacchetti richiesti da CRAN.
 
-3. Esegui lo script per sezioni in una sessione interattiva. Lo script contiene comandi di installazione e caricamento dei pacchetti, tra cui l'installazione di `ggbiplot` da GitHub. Se un pacchetto richiamato con `library()` manca, installalo prima di eseguire la sezione corrispondente.
+```r
+install.packages(c(
+  "readxl", "fBasics", "psych", "ggbiplot", "reshape2", "ggplot2",
+  "factoextra", "dplyr", "PerformanceAnalytics", "car"
+))
+```
 
-Lo script risale al lavoro di tesi e non fissa le versioni delle dipendenze. Con versioni recenti di R o dei pacchetti può richiedere adattamenti.
+Esegui quindi lo script. In RStudio puoi anche eseguirlo per sezioni per consultare i grafici man mano che vengono prodotti.
+
+```r
+source("tesi_triennale.R", encoding = "UTF-8", print.eval = TRUE)
+```
+
+Le versioni delle dipendenze possono differire da quelle usate per la tesi.
